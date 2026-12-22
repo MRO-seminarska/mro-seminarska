@@ -1,0 +1,2 @@
+package Ring;
+@licence(LGPL);
