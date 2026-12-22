@@ -45,30 +45,23 @@ utils.plot_vectors(df, props, sort=False)
 
 
 # M/D/1
-# Teoreticna povprecna dolzina vrste Nq na ethernetSwitch0.eth[2]
-# R = 400us iz konfiguracije ogravanja
+# Teoreticna povprecna dolzina vrste na ethernetSwitch0.eth[2]
 #
-# 1) Velikost okvirja
-#    L = 1024 (podatki) + 3 (LLC) + 14 (MAC) + 4 (FCS) + 8 (preambula)
-#      = 1053 B = 8424 bit
+# 1) Okvir z medokvirnim razmikom: 1053 B + 12 B = 1065 B
+# 2) Cas strezbe:  S = 1065*8 / 100e6 = 85.2 us
+# 3) Prihodi:      lam = 3 / 400 us = 7500 pkt/s
+# 4) Obremenitev:  rho = lam*S = 0.639
 #
-# 2) Cas strezbe (oddaje enega okvirja)
-#    S = L / R = 8424 bit / 100 Mbit/s = 84.24 us
+# 5) Cakanje po M/D/1:  Wq(rho) = rho*S / (2*(1-rho))
+#    Skupno cakanje na vsej poti:            Wq(0.639) = 75.4 us
+#    Ze prej, veja prek sw1 (host1, host2):  Wq(0.426) = 31.6 us
+#    Ze prej, veja prek sw3 (host3):         Wq(0.213) = 11.5 us
+#    Na sw0:  Wq0 = 75.4 - (2*31.6 + 11.5)/3 = 50.5 us
 #
-# 3) Intenzivnost prihodov (3 clienti, vsak poslje paket povprecno na 400 us)
-#    lam = 3 * (1 / 400 us) = 7500 pkt/s
-#
-# 4) Obremenitev
-#    rho = lam * S = 7500 * 84.24e-6 = 0.632   (< 1, sistem je stabilen!!)
-#
-# 5) Povprecna dolzina vrste (M/D/1)
-#    Nq = rho^2 / (2 * (1 - rho))
-#       = 0.632^2 / (2 * (1 - 0.632))
-#       = 0.399 / 0.736
-#       = 0.54 pkt
+# 6) Little:  Nq = lam * Wq0 = 7500 * 50.5e-6 = 0.38 pkt
 #
 import matplotlib.pyplot as plt
-plt.axhline(0.54, color="#eb6834", ls="--", label="stacionarna vrednost Nq")
+plt.axhline(0.38, color="#eb6834", ls="--", label="stacionarna vrednost Nq")
 
 utils.postconfigure_plot(props)
 
