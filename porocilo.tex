@@ -1,0 +1,103 @@
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{lmodern}
+\usepackage{microtype}
+\begin{document}
+
+\section{example 10BaseT1S}
+
+
+Medtem ko je običajen ethernet navadno full duplex, kar pomeni da lahko istočasno tečejo v obe smeri ter sočasno.
+Ter je point to point kar pomeni da imamo navadno eno kabel za povezavo med dvema napravama je 10BaseT1S ravno obraten.
+Gre za multidrop verzijo etherneta kar pomeni da se lahko z večimi napravami povežemo na isto žico.
+Da pa ne pride do kolizij gre zato promet na žici po principu PLCA kar pomeni da imamo krožno dodeljevanje lastnine med
+napravami za lastnino vodila, torej je standard half-duplex. 10BaseT1S je zasnovan z namenom za uporabo v industriji, nekje kjer moras povezati
+veliko naprav z ethernetom in želiš prihraniti na prostoru in ceni žic. Veliko se uporablja v avtomoto industriji.
+Samo ime pomeni 10 Mbps prenos podatkov, BASE signalizacija kar pomeni da gre za osnovnopasovni prenos.
+T1 pomeni da je vodilo ena sama parica , S s pa stoji za (short) kratke razdalje.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[scale=0.35]{multidrop.png}
+    \caption{MultidropNetwork.ned}
+    \label{fig:multidrop}
+\end{figure}
+
+Na sliki je eno od opisanih omrežij podanih v 10BaseT1S zgledu. To je multidrop omrežje, kjer imamo
+controller, ki opravlja PLCA in daje moznost napravam da se vežejo na vodilo. Ta je implementiran z IEthernetNetworkNode-om.
+node[numNodes] so vse naprave, ki so povezane na vodilo in imajo vsaka svoj indeks. Potem pa so še j-ji ki pa so 
+odcepne točke kjer se naprave vežejo na vodilo. Node podpirajo razširjanje v EthernetPlcaHost in EthernetPlcaNode v enostavnejših
+simulacijah je uporabljen Host varianta saj ne potrebujemo znati sprejemati podatkovnega prometa. Multidrop.ini pa ima Node verzijo
+saj v tem primeru kontroler posilja tudi podatkovni promet.
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[scale=0.35]{mixedmultidrop.png}
+    \caption{Mixed Multidrop Network}
+    \label{fig:mixedmultidrop}
+\end{figure}
+
+To opisano omrežje je mešano multidrop omrežje, je zelo podobno kot prejšnje, le da je tukaj controller
+zamenjan z switchom, ki pa je implementiran z IEthernetSwitch-om. Poleg tega pa je dodan še host, ki je implementiran z IEthernetHost-om.
+Switch opravlja enako nalogo kot controller in daje napravam možnost za dostop do vodila. Host pa je naprava, ki je povezana na switch in preko njega dostopa do multidrop omrežja.
+V tem opisu imamo med stikalom in hostom navadno ethernet povezavo, ki je full duplex in point to point. Pri prvem omrežju je podatkovni promet potekal tako, da so
+naprave le pošiljale na vodilo, v tem primeru pa dobija še povratna informacije od hosta na EthernetSinkApp. Kontrolni promet pa pri obeh lahko sprejemajo. Tukaj so tudi uporabljeni EthernetPlcaNode-i bolj, ki
+podpirajo ful TCP stack z aplikacijsko,transportno in omrežno plastjo, ampak niso vse plasti uporabljene.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[scale=0.3]{node.png}
+    \caption{Node Implementation}
+    \label{fig:node}
+\end{figure}
+
+Zgornja slika prikazuje pogled node-a, ki je implementiran za MixedMultiDrop omrežje.
+Na voljo imajo celotno TCP strukturo, ampak mi uporabljamo le povezavno plast na kateri imamo EthernetSourceApp iz katerega sporočila izhajajo na vodilo ter
+EthernetSinkApp, ki sprejema sporočila z vodila. Tako tu pri prenosu ne opravljamo nobene enkapsulacije na
+višjih plasteh. Glede na vrnjene informacije od hosta lahko glede na časovne zamike računamo latence in zamike.
+
+
+
+Pognali bomo simulaciji obeh omrežij in primerjali razliko v latencah, da bomo videli koliko se poveča če dodamo
+še eno napravo na vodilo preko standardne ethernet povezave. V obeh primerih bomo imeli na glavnem vodilu 4 naprave, ki bodo
+vse razširjale StandardHost da bo lahko potekal dvosmeren podatkovni promet. Skupni parametri simulacij so čas simulacije je 1 ms,
+velikost paketov je 46 B, interval generiranja sporočil je na intervalu od 50 do 1000 us in čakalna vrsta ima max\_burstcount enak 3 ter kapaciteio 16kB.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[scale=0.35]{analiza_latenc.png}
+    \caption{Analiziranje latenc}
+    \label{fig:analiza}
+\end{figure}
+
+Čeprav topologija Mixed pri pošiljanju paketov od hosta do vozlišč (node[0..3]) zaradi posredovanja v stikalu doda konsistentnih približno 136 - 139 us zakasnitve,
+pa pri pošiljanju v obratni smeri - od vozlišč nazaj do sprejemnika (host.app[0]) - v primerjavi s topologijo Multidrop bistveno zmanjša zakasnitev in čakanje v čakalni vrsti.
+V čisti topologiji Multidrop si namreč vsa vozlišča in controller delijo isto vodilo in cikle PLCA,
+zaradi česar se večina paketov na poti do kontrolerja nabere v višjih časovnih oknih zakasnitve (med 420 in 580 us).
+
+
+
+
+
+
+
+
+
+
+\subsection{EtherTrafGen}
+To je preprost generator prometa, ki deluje na povezavni plasti. Uporablja se znotrej EthernetHost-a ali EthernetPlcaHost-a.
+Generatorju lahko nastavimo ciljni naslov, izhodni vmesnik in tabelo vmesnikov, začetek in konec delovanja, interval med časom poslanih paketov, število paketov v burstu ter
+dolžino paketov. Od statistike beleži poslane in prejete pakete, njihovo skupno dolžino ter EndtoEndDelay zracunan kot dataAge. Ima le dva priključka vhodnega in izhodnega. 
+
+
+\subsection{ScenarioManager}
+To je modul v ogrodju INET, ki omogoča dinamično spreminjanje simulacije med samim izvajanjem ob točno določenem simulacijskem času.
+V omrežje se doda kot samostojen modul, njegovo delovanje pa se nastavi s posebno XML-skripto. Z njim lahko simuliramo okvare in
+izpade naprav (izklop ali ponovni zagon vozlišč), dinamično prekinjamo ali dodajamo povezave ter spreminjamo parametre modulov med tekom simulacije.
+Uporaben je predvsem pri testiranju odziva protokolov, kot sta STP in RSTP, na nenadne spremembe ali napake v omrežju.
+
+\end{document}
