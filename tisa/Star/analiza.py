@@ -9,11 +9,9 @@ TO REMEMBER:
   enega paketa (T_od), zaseda oddajnik in poveča dejanski čas strežbe S. Z upoštevanjem IFG
   se teoretična dolžina vrste in zakasnitev močno približata simulaciji (odstopanje < 1,5 %).
   
-- Sistem ima dva zaporedna skoka (odjemalec -> stikalo in stikalo -> strežnik), pri čemer
-  se na stikalu združuje 5 ločenih tokov. Ker za tak sistem ne obstaja eksaktna zaprta
-  formula, za skupni čas čakanja v vrsti (wq_total) uporabimo M/D/1 aproksimacijo.
-  Ravno ta poenostavitev (ob zelo ozkem 95-% intervalu zaupanja) pojasni majhno
-  odstopanje simulacije od teorije pri zakasnitvi (+0,35 %) in dolžini vrste (+1,44 %).
+- Sistem ima dva zaporedna skoka, na stikalu pa se združi 5 tokov.
+  Pri Poissonovih virih, enakih okvirjih in enakih hitrostih je povprečno
+  skupno čakanje enako čakanju v eni vrsti M/D/1 z vsem prometom.
 
 """
 import csv
@@ -23,7 +21,7 @@ from omnetpp.scave import results
 from scipy import stats
 
 # 0. Vhodni parametri (skladni z [General] / [Config MediumLoad] v omnetpp.ini)
-CONFIG = "General"
+CONFIG = "MediumLoad"
 N_CLIENTS = 5            # ethernetHost .. ethernetHost4
 PAYLOAD_B = 1024         # reqLength [B]
 OVERHEAD_B = 29          # LLC (3) + Ethernet glava (14) + FCS (4) + preambula/SFD (8) [B]

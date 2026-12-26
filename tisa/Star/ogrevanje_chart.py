@@ -43,8 +43,33 @@ utils.add_legend_labels(df, props)
 utils.sort_rows_by_legend(df, props)
 utils.plot_vectors(df, props, sort=False)
 
+
+
+
+# Stacionarna povprečna dolžina vrste na stikalu (proti strežniku)
+#
+# 1) Čas strežbe enega okvirja (konstanten -> "D" v M/D/1):
+#    S = (1024 B podatkov + 29 B režije + 12 B IFG) * 8 / 100 Mb/s = 85,2 us
+#
+# 2) Zasedenost  rho = lambda * S
+#    odjemalec:  rho_cl = S / T     = 0,181
+#    stikalo:    rho_sw = 5 * S / T = 0,906     (T = 470 us)
+#
+# 3) Čas čakanja v vrsti M/D/1 :
+#    Wq(rho) = rho * S / (2 * (1 - rho))
+#
+# 4) Pri enakih okvirjih in hitrostih je skupno povprečno čakanje na obeh
+#    skokih enako čakanju v eni M/D/1 vrsti z vsem prometom, Wq(rho_sw).
+#    Zato je čakanje samo na stikalu:
+#    Wq_sw = Wq(rho_sw) - Wq(rho_cl) = 412,5 - 9,4 = 403,1 us
+#
+# (1. skok: client -> switch ..Če aplikacija ustvari nov paket, medtem ko se prejšnji še oddaja, mora novi počakati v vrsti na odjemalcu.)
+# (2. skok: switch -> streznik)
+#
+# 5) Littlov izrek: Nq = lambda_sw * Wq_sw    (na stikalo v isto vrsto posilja 5 clientov)
+#    lambda_sw = 5 / T = 10638 paketov/s  ->  Nq = 4,29 paketa
 import matplotlib.pyplot as plt
-plt.axhline(2.25, color="#eb6834", ls="--", label="stacionarna vrednost Nq")
+plt.axhline(4.29, color="#eb6834", ls="--", label="stacionarna vrednost Nq")
 
 utils.postconfigure_plot(props)
 

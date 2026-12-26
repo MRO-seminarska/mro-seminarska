@@ -48,6 +48,9 @@ network EthRing
             @display("p=180,225");
         }
 
+        scenarioManager: ScenarioManager {
+            @display("p=70,356");
+        }
     connections:
         // Obroč stikal
         ethernetSwitch0.ethg++ <--> DatarateChannel <--> ethernetSwitch1.ethg++;

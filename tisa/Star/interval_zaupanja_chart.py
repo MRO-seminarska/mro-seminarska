@@ -1,4 +1,3 @@
-
 import math
 import scipy.stats as st
 import matplotlib.pyplot as plt
@@ -94,7 +93,23 @@ for config in configs:
 ax = plt.gca()
 ax.clear()
 
-x = [0.3, 0.6, 0.9]
+# Kdaj upoštevamo IFG (12 B medokvirni razmik)?
+#
+#   T_od = 1053 B * 8 / 100 Mb/s        = 84,24 us  (brez IFG)
+#   S    = (1053 + 12) B * 8 / 100 Mb/s = 85,20 us  (z IFG)
+#
+# - Čakanje in rho: uporabimo S, ker mora paket za vsakim predhodnim
+#   okvirjem počakati še IFG, preden se lahko začne oddajati.
+# - Lastno oddajanje: uporabimo T_od, ker je paket prejet z zadnjim bitom;
+#   njegov IFG sledi šele potem in zadrži le naslednji paket.
+#
+#   T = 2 * T_od + razširjanje + čakanje(S)
+#       (2x: odjemalec -> stikalo in stikalo -> strežnik)
+#
+# Na osi x je rho z IFG (5 * S / sendInterval), ker določa čakanje.
+
+rho = [0.284, 0.609, 0.906]
+x = rho
 
 ax.errorbar(
     x,
@@ -107,20 +122,22 @@ ax.errorbar(
     label="Simulacija: povprečje in 95-% IZ"
 )
 
+
 ax.set_xticks(x)
-ax.set_xticklabels(labels)
+ax.set_xticklabels([f"{ime}\n(ρ = {r})" for ime, r in zip(labels, rho)])
 ax.set_xlabel("Obremenitev omrežja")
 ax.set_ylabel("Povprečni endToEndDelay [ms]")
 ax.set_title(
     "Povprečni čas potovanja paketa glede na obremenitev"
 )
 ax.grid(True, axis="both", alpha=0.3)
-ax.legend()
 
 utils.set_plot_title(
     "Povprečni endToEndDelay glede na obremenitev"
 )
 utils.postconfigure_plot(props)
+ax.legend(loc="upper left")
+
 
 # Restore the desired labels after Scave configuration
 ax.set_xlabel("Obremenitev omrežja")
@@ -132,33 +149,39 @@ ax.set_title(
 utils.export_image_if_needed(props)
 utils.export_data_if_needed(df, props)
 
+ax.set_xlabel("Obremenitev omrežja")
+ax.set_ylabel("Povprečni endToEndDelay [ms]")
+ax.set_title(
+    "Povprečni čas potovanja paketa glede na obremenitev"
+)
 
-# Z naraščanjem obremenitve omrežja se povprečni čas potovanja paketa 
-# povečuje. Največja zakasnitev je bila izmerjena pri visoki obremenitvi. 
-# Rezultati kažejo, da večja količina prometa vpliva na čas dostave paketov. 
-# Z 95-% intervali zaupanja ocenimo tudi statistično negotovost povprečij med
-# ponovitvami simulacije.
+utils.export_image_if_needed(props)
+utils.export_data_if_needed(df, props)
+
+# ### Analiza povprečnega časa potovanja paketa
+# Povprečni čas potovanja paketa (endToEndDelay) narašča z obremenitvijo.
+# Povečanje med srednjo in visoko obremenitvijo je bistveno večje kot
+# med nizko in srednjo, ker se paketi dlje zadržujejo v izhodni vrsti
+# stikala proti strežniku.
 #
-#.. za porocilo
-### Analiza povprečnega časa potovanja paketa
-# Rezultati simulacij kažejo, da se povprečni čas potovanja paketa 
-# (`endToEndDelay`) povečuje z obremenitvijo omrežja. 
-# Pri nizki obremenitvi je zakasnitev najmanjša, pri srednji se nekoliko 
-# poveča, pri visoki obremenitvi pa je povečanje izrazitejše.
-# Razlog je večja količina paketov, ki tekmujejo za prenos prek skupne 
-# povezave med stikalom in strežnikom. Ko paketi prihajajo hitreje, 
-# se lahko dlje zadržujejo v izhodni vrsti, preden se prenesejo. 
-# Zato se poveča čas od pošiljanja do prejema paketa.
+# Za vsako konfiguracijo smo izvedli 10 ponovitev in izračunali 95-%
+# interval zaupanja s Studentovo t-porazdelitvijo. Ožji interval pomeni
+# natančnejšo oceno povprečja.
+#
+# Zasedenost (rho z IFG): 0,284 (nizka), 0,609 (srednja), 0,906 (visoka).
 
-# Za oceno statistične zanesljivosti smo za vsako konfiguracijo 
-# izvedli več ponovitev simulacije in izračunali 95-% interval 
-# zaupanja s Studentovo t-porazdelitvijo. Ožji interval pomeni 
-# natančnejšo oceno povprečja, širši pa večjo negotovost zaradi 
-# razlik med ponovitvami.
+# IZ GRAFA:
+# Zakasnitev z obremenitvijo narašča: pri nizki znaša 0,185~ms,
+# pri srednji 0,236~ms in pri visoki 0,582~ms. Povečanje med
+# srednjo in visoko obremenitvijo je bistveno večje kot med nizko
+# in srednjo. Razlog je čakanje v izhodni vrsti stikala proti
+# strežniku, ki z bližanjem zasedenosti vrednosti 1 hitro narašča.
+# 
+# Model M/D/1 pri nizki in visoki obremenitvi leži znotraj 95-\%
+# intervala zaupanja. Pri srednji je napoved (0,235~ms) tik pod
+# intervalom, vendar odstopanje znaša le 0,35~\%.
 
-# Izmerjene vrednosti zasedenosti povezave uporabimo za preverjanje, 
-# ali konfiguracije dejansko predstavljajo nizko(rho=0.2812), srednjo(rho=0.6026) in visoko(rho=0.8975) 
-# obremenitev.
 
-# racun je v grafi_parametri.py
-
+# LowLoad: n=10, mean=0.185466 ms, 95% CI=[0.185276, 0.185656] ms
+# MediumLoad: n=10, mean=0.235581 ms, 95% CI=[0.235085, 0.236077] ms
+# HighLoad: n=10, mean=0.582449 ms, 95% CI=[0.567007, 0.597890] ms
